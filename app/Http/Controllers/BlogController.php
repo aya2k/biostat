@@ -23,9 +23,24 @@ class BlogController extends Controller
             'image' => 'nullable|file|image',
             'category' => 'required|string',
             'user_name' => 'nullable|string',
-            'user_image' => 'nullable|string',
+            'user_image' => 'nullable|file|image',
         ]);
 
+       $fileName = null;
+
+        if ($request->hasFile('image')) {
+            $fileName = time() . '.' . $request->file('image')->extension();
+            $destinationPath = public_path('assets/blogs/image/');
+
+            if (!file_exists($destinationPath)) {
+                mkdir($destinationPath, 0777, true);
+            }
+
+            $request->file('image')->move($destinationPath, $fileName);
+
+            
+            $validated['image'] = asset('public/assets/blogs/image/' . $fileName);
+        }
 
 
         $blog = Blog::create($validated);
@@ -61,12 +76,37 @@ class BlogController extends Controller
             'image' => 'nullable|file|image',
             'category' => 'nullable|string',
             'user_name' => 'nullable|string',
-            'user_image' => 'nullable|string',
+            'user_image' => 'nullable|file|image',
         ]);
 
         if (isset($validated['title'])) {
             $validated['slug'] = Str::slug($validated['title']);
         }
+
+        if ($request->hasFile('image')) {
+
+        // ✅ حذف الصورة القديمة (لو موجودة)
+        if ($blog->image) {
+            // نرجع المسار الحقيقي في السيرفر من الرابط الكامل
+            $oldImagePath = str_replace(url('/'), public_path(), $blog->image);
+            if (file_exists($oldImagePath)) {
+                unlink($oldImagePath);
+            }
+        }
+
+        // ✅ رفع الصورة الجديدة
+        $fileName = time() . '.' . $request->file('image')->extension();
+        $destinationPath = public_path('assets/blogs/');
+
+        if (!file_exists($destinationPath)) {
+            mkdir($destinationPath, 0777, true);
+        }
+
+        $request->file('image')->move($destinationPath, $fileName);
+
+        // ✅ حفظ لينك فعلي يمكن فتحه في المتصفح
+        $validated['image'] = asset('public/assets/blogs/' . $fileName);
+    }
 
         $blog->update($validated);
 

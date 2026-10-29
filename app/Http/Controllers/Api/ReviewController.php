@@ -8,7 +8,7 @@ use App\Models\Review;
 
 class ReviewController extends Controller
 {
-   public function index()
+    public function index()
     {
         $reviews = Review::latest()->get();
         return response()->json($reviews);
@@ -26,20 +26,33 @@ class ReviewController extends Controller
         ]);
 
         if ($request->hasFile('user_image')) {
+
             $fileName = time() . '.' . $request->file('user_image')->extension();
-            $destinationPath = public_path('assets/reviews/');
+            $destinationPath = public_path('assets/reviews/image/');
 
             if (!file_exists($destinationPath)) {
                 mkdir($destinationPath, 0777, true);
             }
 
             $request->file('user_image')->move($destinationPath, $fileName);
-            $validated['user_image'] = 'assets/reviews/' . $fileName;
+
+            // 👈 نخزن STRING فقط
+            $validated['user_image'] = 'public/assets/reviews/image/' . $fileName;
         }
 
         $review = Review::create($validated);
-        return response()->json(['message' => 'Review created successfully ✅', 'data' => $review]);
+
+        // 👈 نرجع الرابط كامل في response
+        $review->user_image = $review->user_image
+            ? asset($review->user_image)
+            : null;
+
+        return response()->json([
+            'message' => 'Review created successfully ✅',
+            'data' => $review
+        ]);
     }
+
 
     // ✅ عرض ريفيو محدد
     public function show($id)
@@ -62,19 +75,37 @@ class ReviewController extends Controller
         ]);
 
         if ($request->hasFile('user_image')) {
-            // حذف الصورة القديمة لو موجودة
+
+            // ✅ حذف الصورة القديمة لو موجودة
             if ($review->user_image && file_exists(public_path($review->user_image))) {
                 unlink(public_path($review->user_image));
             }
 
+            // ✅ رفع الصورة الجديدة
             $fileName = time() . '.' . $request->file('user_image')->extension();
-            $destinationPath = public_path('assets/reviews/');
+            $destinationPath = public_path('assets/reviews/image/');
+
+            if (!file_exists($destinationPath)) {
+                mkdir($destinationPath, 0777, true);
+            }
+
             $request->file('user_image')->move($destinationPath, $fileName);
-            $validated['user_image'] = 'assets/reviews/' . $fileName;
+
+            // ✅ تخزين PATH فقط زي create
+            $validated['user_image'] = 'public/assets/reviews/image/' . $fileName;
         }
 
         $review->update($validated);
-        return response()->json(['message' => 'Review updated successfully ✅', 'data' => $review]);
+
+        // ✅ رجوع URL في الريسبونس
+        $review->user_image = $review->user_image
+            ? asset($review->user_image)
+            : null;
+
+        return response()->json([
+            'message' => 'Review updated successfully ✅',
+            'data' => $review
+        ]);
     }
 
     // ✅ حذف ريفيو
